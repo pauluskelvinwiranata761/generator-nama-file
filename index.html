@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nama File Generator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#111;font:16px/1.4 Helvetica,Arial,sans-serif}
+main{width:min(100% - 40px,680px);margin:auto;padding:56px 0}
+h1{font-size:1.25rem;margin:0 0 32px}
+h2{font-size:1rem;margin:48px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px}
+label{font-size:.8rem;color:#666}
+input,select{display:block;width:100%;font:1rem Helvetica,Arial,sans-serif;color:#111;background:#fff;border:0;border-bottom:1px solid #0002;border-radius:0;padding:8px 0}
+input:focus,select:focus{outline:0;border-color:#000}
+output{display:block;margin:40px 0 16px;padding:20px 0;border-block:1px solid #0002;font-size:clamp(1.15rem,3.5vw,1.5rem);overflow-wrap:anywhere}
+button{font:inherit;color:#111;background:none;border:0;padding:8px 0;cursor:pointer;text-underline-offset:4px}
+button:hover{text-decoration:underline}
+button:focus-visible{outline:1px solid #000;outline-offset:3px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px}
+.main{background:#111;color:#fff;padding:10px 22px}
+#msg{min-height:22px;font-size:.85rem;color:#666}
+ol{list-style:none;padding:0;margin:0;counter-reset:n}
+li{display:flex;gap:14px;align-items:center;border-bottom:1px solid #0000001a}
+li::before{counter-increment:n;content:counter(n,decimal-leading-zero);font-weight:200;font-size:1.3rem;color:#999}
+li span{flex:1;min-width:0;overflow-wrap:anywhere;padding:10px 0}
+li button{font-size:.85rem}
+footer{margin-top:48px;font-size:.8rem;color:#666}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Nama File Generator</h1>
+<form id="f" class="grid">
+  <label>Jenis dokumen<input name="jenis" list="jl" placeholder="Soal"></label>
+  <label>Kategori<input name="kategori" list="kl" placeholder="Kurikulum"></label>
+  <label>Keterangan<input name="ket" placeholder="Matematika PAS"></label>
+  <label>Kelas<input name="kelas" placeholder="5A"></label>
+  <label>Tanggal<input type="date" name="tgl"></label>
+  <label>Tahun ajaran<input name="ta" placeholder="2026/2027"></label>
+  <label>Versi<input name="versi" type="number" min="1" placeholder="opsional"></label>
+  <label>Ekstensi<select name="ext"><option>docx</option><option>pdf</option><option>xlsx</option><option>pptx</option><option>jpg</option><option>png</option></select></label>
+  <label>Pemisah<select name="sep"><option value="_">Garis bawah ( _ )</option><option value="-">Strip ( - )</option></select></label>
+  <label>Huruf<select name="huruf"><option value="judul">Awal Kapital</option><option value="upper">KAPITAL SEMUA</option><option value="lower">kecil semua</option></select></label>
+</form>
+<datalist id="jl"><option>Soal<option>RPP<option>Modul Ajar<option>Daftar Hadir<option>Nilai<option>Surat<option>Laporan<option>Proposal<option>Notulen<option>Sertifikat</datalist>
+<datalist id="kl"><option>Kurikulum<option>Kesiswaan<option>Keuangan<option>Administrasi<option>Sarana<option>Humas</datalist>
+
+<output id="out" aria-live="polite"></output>
+<div class="acts">
+  <button class="main" id="copy">Salin nama</button>
+  <button id="ren">Ganti nama file…</button>
+  <button id="reset">Kosongkan</button>
+  <input type="file" id="file" hidden>
+</div>
+<p id="msg" role="status"></p>
+
+<h2>Riwayat</h2>
+<ol id="hist"></ol>
+<footer>Paulus Kelvin Wiranata, S.Kom.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),f=$('f'),e=f.elements;
+let hist=[];
+try{hist=JSON.parse(localStorage.getItem('namaFile'))||[]}catch(x){}
+const say=t=>$('msg').textContent=t;
+function init(){
+  const d=new Date(),y=d.getFullYear(),s=d.getMonth()>=6?y:y-1;
+  e.tgl.value=[y,d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  e.ta.value=s+'/'+(s+1);
+}
+function clean(v){
+  let w=v.trim().replace(/\//g,'-').replace(/[^\p{L}\p{N}\s-]/gu,'').split(/\s+/).filter(Boolean);
+  const h=e.huruf.value;
+  w=w.map(x=>h==='upper'?x.toUpperCase():h==='lower'?x.toLowerCase():x[0].toUpperCase()+x.slice(1));
+  return w.join('-');
+}
+function name(ext=e.ext.value){
+  const p=[e.tgl.value,clean(e.jenis.value),clean(e.kategori.value),clean(e.ket.value),
+    e.kelas.value.trim()&&clean('Kelas '+e.kelas.value),e.ta.value.trim()&&clean('TA'+e.ta.value),
+    e.versi.value&&'v'+e.versi.value].filter(Boolean);
+  return p.join(e.sep.value)+(ext?'.'+ext:'');
+}
+const ready=()=>e.jenis.value.trim()?true:(say('Isi jenis dokumen dulu.'),e.jenis.focus(),false);
+async function copy(t){try{await navigator.clipboard.writeText(t);say('Tersalin.')}catch(x){say('Gagal menyalin. Blok nama lalu salin manual.')}}
+function keep(n){
+  hist=[n,...hist.filter(x=>x!==n)].slice(0,10);
+  try{localStorage.setItem('namaFile',JSON.stringify(hist))}catch(x){}
+  render();
+}
+function render(){
+  $('out').textContent=name();
+  $('hist').replaceChildren(...hist.map(n=>{
+    const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+    s.textContent=n;b.textContent='Salin';b.onclick=()=>copy(n);li.append(s,b);return li}));
+  if(!hist.length)$('hist').textContent='Belum ada riwayat.';
+}
+f.onsubmit=x=>x.preventDefault();
+f.oninput=()=>{say('');render()};
+$('copy').onclick=()=>{if(ready()){const n=name();keep(n);copy(n)}};
+$('ren').onclick=()=>{if(ready())$('file').click()};
+$('file').onchange=()=>{
+  const file=$('file').files[0];if(!file)return;
+  const dot=file.name.lastIndexOf('.'),n=name(dot>0?file.name.slice(dot+1).toLowerCase():'');
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=n;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  keep(n);say('Salinan dengan nama baru diunduh. File asli tidak berubah.');$('file').value='';
+};
+$('reset').onclick=()=>{f.reset();init();say('');render()};
+init();render();
+</script>
+</body>
+</html>
